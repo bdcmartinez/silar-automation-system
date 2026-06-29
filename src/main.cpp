@@ -50,9 +50,8 @@ int BUTTON_B = 36;
 
 //--------- STEP MOTORS -----------------
 
-int DIRX = 12;
+int DIRX = 14;
 int PULX = 27;
-
 int DIRY = 25;
 int PULY = 26;
 int VEL = 300;
@@ -462,7 +461,7 @@ class APIEndPoint {
       if (httpCode <= 0) {
         Serial.print("Error en la petición: ");
         Serial.println(https.errorToString(httpCode));
-        https.end();
+        https.end(); 
         return "";
       }
 
@@ -1599,7 +1598,7 @@ class MotorMovement : public Values {
   void restoreData(Encoder& EncoderObject) override {
     EncoderObject.restoreData(POS_A, POS_B, STEPSX, STEPSY);
   }
-
+   
   void stepMotor_y(int mm, int intervalUs) {
     int steps = mm * FACTOR_MOVEMENT;
     for (int i = 0; i < steps; i++) {
@@ -2393,6 +2392,7 @@ void checkForOTAUpdate() {
 
 void setup() {
   Serial.begin(115200);
+  Wire.begin(21, 22);
   delay(1000);
 
   lcd.setBacklight(3);  // puerto P3 de PCF8574 como positivo
@@ -2554,7 +2554,7 @@ void loop() {
   //alueRefresh valueRefresh(0);
   //ILCDBaseNavigation* LCD_RunMode = &valueRefresh;
 
-  c1 = { { 0, "CORRER PROCESO" }, { 1, "CONFIGURACION" } };
+  c1 = { { 0, "CORRER PROCESO" }, { 1, "MODO PREDEF." }, { 2, "CONFIGURACION" } };
   LCD_StartMenu.OptionNames(c1);
   LCD_StartMenu.setAutoScreenOut(false);
   LCD_StartMenu.initializeScreen(Encoders);
@@ -2611,24 +2611,27 @@ void loop() {
 
         break;
 
-      case 1:  //Menú 2 de configuración
+  case 1: // ACA AGREGAR EL MODO PREDEFINIDO
+  
+  break;
+
+case 2:  // Menú 3 de configuración (Desplazado a case 2)
         LCD_LRSettings.setAutoScreenOut(true);
         LCD_LRSettings.initializeScreen(Encoders);
         while (LCD_LRSettings.getScreenStatus()) {
-          c2 = { { 0, "CAMBIAR MODO" }, { 1, "MODO NUEVO" }, { 2, "ENVIAR INFO" }, { 3, "MODIFICAR RED" }, {4, "ACTUALIZAR COD"} };
+          c2 = { { 0, "CAMBIAR MODO" }, { 1, "MODO NUEVO" }, { 2, "ENVIAR INFO" }, { 3, "MODIFICAR RED" }, { 4, "ACTUALIZAR COD" } };
           switch (LCD_LRSettings.OptionSelection) {
             case 0:
               LCD_LRChangeMode.setAutoScreenOut(true);
               LCD_LRChangeMode.initializeScreen(Encoders);
-              SD_Files.fileAssociations();                          // Extract modes from memory
-              LCD_LRChangeMode.OptionNames(SD_Files.asociaciones);  // Give class the option names
+              SD_Files.fileAssociations();                          // Extraer modos de la memoria
+              LCD_LRChangeMode.OptionNames(SD_Files.asociaciones);  // Asignar nombres de opciones a la clase
               while (LCD_LRChangeMode.getScreenStatus()) {
                 switch (LCD_LRChangeMode.OptionSelection) {
                   case 0:
                     SD_Files.sendFileName(SD_Files.asociaciones[LCD_LRChangeMode.currentOption].nombreArchivo);
                     SD_Files.saveFileName();
                     LCD_LRChangeMode.OptionSelection = -1;
-                    // LCD_LRChangeMode.currentOption = 0;
                     break;
 
                   default:
@@ -2640,10 +2643,7 @@ void loop() {
 
               LCD_LRSettings.OptionSelection = -1;
               LCD_LRSettings.currentOption = 0;
-
               break;
-
-
 
             case 1:
               LCD_NewModeSteps.setAutoScreenOut(false);
@@ -2653,11 +2653,8 @@ void loop() {
               is_process_in_execution = false;
 
               while (LCD_NewModeSteps.getScreenStatus()) {
-
                 switch (LCD_NewModeSteps.OptionSelection) {
-                  //Se ejecuta esta opción en caso de que se presione de nuevo el encoder 1
                   case 0:
-                    //aqui debería guardarse los valores de los encoders previos
                     Motors.saveData(Encoders);
               
                     LCD_NewModeTime.setAutoScreenOut(false);
@@ -2679,9 +2676,6 @@ void loop() {
                       }
                     }
                     LCD_NewModeSteps.OptionSelection = -1;
-
-                    //Encoders.saveSTEPSX(SD_Files.getAUX_STEPS_X());
-                    //Encoders.saveSTEPSY(SD_Files.getAUX_STEPS_Y());
                     break;
                   default:
                     LCD_NewModeSteps.Refresh(Encoders);
@@ -2689,22 +2683,16 @@ void loop() {
 
                     SD_Files.readPreviousSteps();
                     Motors.moveFromTo(SD_Files, SD_Files.getAUX_STEPS_X(), SD_Files.getAUX_STEPS_Y(), Encoders.getSTEPSX(), Encoders.getSTEPSY());
-
-                    LCD_NewModeSteps.verifyScreenExit(Encoders, SD_Files);  //Esta salida debería ser especial y que al salir guarde los datos sacas
-                                                               //              //Se guardan los valores x y dados por el usuario, esto para formar un paso
-                                                               //SD_Files.saveSteps(SD_Files.getAUX_STEPS_X(), SD_Files.getAUX_STEPS_Y()); //Guarda la posición hecha por el usuario
+                    LCD_NewModeSteps.verifyScreenExit(Encoders, SD_Files);
                 }
               }
               LCD_LRSettings.OptionSelection = -1;
               LCD_LRSettings.currentOption = 0;
-
               break;
 
-
             case 2:
-
               if(ApiEndpoint.loadLastValidCredentials()){
-                bool firstWIFIValidation = ApiEndpoint.establishConnection(network,password); // Send only does exist internet connection
+                bool firstWIFIValidation = ApiEndpoint.establishConnection(network, password); 
                 if (firstWIFIValidation){
                   DataWriter.sendAllFilesInDirectory("/iot/daily");
                 }
@@ -2713,48 +2701,44 @@ void loop() {
               }
               break;
 
-
             case 3:
-              
               LCD_LRChangeNetworkMenu.setAutoScreenOut(true);
               LCD_LRChangeNetworkMenu.initializeScreen(Encoders);
-              c5 = { {0 , "CAMBIAR RED"}, {1, "AGREGAR RED"}};
-              LCD_LRChangeNetworkMenu.OptionNames(c5);  // Give class the option names
+              c5 = { {0 , "CAMBIAR RED"}, {1, "AGREGAR RED"} };
+              LCD_LRChangeNetworkMenu.OptionNames(c5);  
               while(LCD_LRChangeNetworkMenu.getScreenStatus()){
                 switch (LCD_LRChangeNetworkMenu.OptionSelection){
                   case 0:
-                  Serial.println(LCD_LRChangeNetworkMenu.getScreenStatus());
+                    Serial.println(LCD_LRChangeNetworkMenu.getScreenStatus());
 
-                  LCD_LRChangeSaveNetwork.setAutoScreenOut(true);
-                  LCD_LRChangeSaveNetwork.initializeScreen(Encoders);
-                  ApiEndpoint.saveNetworkAssociations();
-                  LCD_LRChangeSaveNetwork.OptionNames(ApiEndpoint.saveNetworks);  // Give class the option names 
-                  while(LCD_LRChangeSaveNetwork.getScreenStatus()){
-                    switch(LCD_LRChangeSaveNetwork.OptionSelection){
-                      case 0:
-                        LCD_SetPassword.saveSelectedNetwork(ApiEndpoint.saveNetworks[LCD_LRChangeSaveNetwork.currentOption].nombreArchivo);
-                        LCD_SetPassword.saveSelectedPassword(LCD_SetPassword.getPasswordByNetwork(ApiEndpoint.saveNetworks[LCD_LRChangeSaveNetwork.currentOption].nombreArchivo));
-                        LCD_SetPassword.saveCredentials();
-                        LCD_LRChangeSaveNetwork.OptionSelection = -1;
-                      break;
-                      default:
-                        LCD_LRChangeSaveNetwork.lineRefresh(Encoders);
-                        LCD_LRChangeSaveNetwork.obtainEncoderButtomStatus(Encoders, 0);
-                        LCD_LRChangeSaveNetwork.verifyScreenExit(Encoders);
-                      
+                    LCD_LRChangeSaveNetwork.setAutoScreenOut(true);
+                    LCD_LRChangeSaveNetwork.initializeScreen(Encoders);
+                    ApiEndpoint.saveNetworkAssociations();
+                    LCD_LRChangeSaveNetwork.OptionNames(ApiEndpoint.saveNetworks);   
+                    while(LCD_LRChangeSaveNetwork.getScreenStatus()){
+                      switch(LCD_LRChangeSaveNetwork.OptionSelection){
+                        case 0:
+                          LCD_SetPassword.saveSelectedNetwork(ApiEndpoint.saveNetworks[LCD_LRChangeSaveNetwork.currentOption].nombreArchivo);
+                          LCD_SetPassword.saveSelectedPassword(LCD_SetPassword.getPasswordByNetwork(ApiEndpoint.saveNetworks[LCD_LRChangeSaveNetwork.currentOption].nombreArchivo));
+                          LCD_SetPassword.saveCredentials();
+                          LCD_LRChangeSaveNetwork.OptionSelection = -1;
+                          break;
+                        default:
+                          LCD_LRChangeSaveNetwork.lineRefresh(Encoders);
+                          LCD_LRChangeSaveNetwork.obtainEncoderButtomStatus(Encoders, 0);
+                          LCD_LRChangeSaveNetwork.verifyScreenExit(Encoders);
+                      }
                     }
-                  }
 
-                  LCD_LRChangeNetworkMenu.OptionSelection = -1;
-                  LCD_LRChangeNetworkMenu.currentOption = 0;
+                    LCD_LRChangeNetworkMenu.OptionSelection = -1;
+                    LCD_LRChangeNetworkMenu.currentOption = 0;
+                    break;
 
-                  break;
                   case 1:
-                    // agregar red, validar y cambiar red original
                     LCD_LRChangeNetwork.setAutoScreenOut(true);
                     LCD_LRChangeNetwork.initializeScreen(Encoders);
-                    ApiEndpoint.networkAssociations();                          // Extract modes from memory
-                    LCD_LRChangeNetwork.OptionNames(ApiEndpoint.networks);  // Give class the option names
+                    ApiEndpoint.networkAssociations();                          
+                    LCD_LRChangeNetwork.OptionNames(ApiEndpoint.networks);  
                     while (LCD_LRChangeNetwork.getScreenStatus()) {
                       switch (LCD_LRChangeNetwork.OptionSelection) {
                         case 0:
@@ -2766,7 +2750,7 @@ void loop() {
                               case 0:
                                 LCD_SetPassword.OptionSelection = -1;
                                 LCD_SetPassword.saveSelectedOption();
-                              break;
+                                break;
                               default:
                                 LCD_SetPassword.lineRefresh(Encoders);
                                 LCD_SetPassword.obtainEncoderButtomStatus(Encoders, 0);
@@ -2774,10 +2758,8 @@ void loop() {
                             }
                           }
                           LCD_SetPassword.saveCredentials();
-                          // ApiEndpoint.sendNetworkName(ApiEndpoint.networks[LCD_LRChangeNetwork.currentOption].nombreArchivo);
-                          // ApiEndpoint.saveNetworkName();
                           LCD_LRChangeNetwork.OptionSelection = -1;
-                        break;
+                          break;
 
                         default:
                           LCD_LRChangeNetwork.lineRefresh(Encoders);
@@ -2788,7 +2770,8 @@ void loop() {
 
                     LCD_LRChangeNetworkMenu.OptionSelection = -1;
                     LCD_LRChangeNetworkMenu.currentOption = 0;
-                  break;
+                    break;
+
                   default:
                     LCD_LRChangeNetworkMenu.lineRefresh(Encoders);
                     LCD_LRChangeNetworkMenu.obtainEncoderButtomStatus(Encoders);
@@ -2796,17 +2779,11 @@ void loop() {
                 }
               }
 
-
-
-              // agregar red, validar y cambiar red original
-
               LCD_LRSettings.OptionSelection = -1;
               LCD_LRSettings.currentOption = 0;
-            
-            break;
+              break;
 
             case 4:
-              // OTA check on boot: load saved WiFi credentials, connect, then check for update
               if (ApiEndpoint.loadLastValidCredentials()) {
                 if (ApiEndpoint.establishConnection(network, password)) {
                   checkForOTAUpdate();
@@ -2814,12 +2791,9 @@ void loop() {
               }
               LCD_LRSettings.OptionSelection = -1;
               LCD_LRSettings.currentOption = 0;
-            
               break;
 
             default:
-
-
               LCD_LRSettings.OptionNames(c2);
               LCD_LRSettings.lineRefresh(Encoders);
               LCD_LRSettings.obtainEncoderButtomStatus(Encoders);
@@ -2828,7 +2802,6 @@ void loop() {
         }
         LCD_StartMenu.OptionSelection = -1;
         LCD_StartMenu.currentOption = 0;
-
         break;
 
       default:  //Imprime el menú inicial
