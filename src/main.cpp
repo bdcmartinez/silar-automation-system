@@ -81,6 +81,19 @@ bool is_process_in_execution = false;
 
 //--------- STEP MOTORS -----------------
 
+//--------- PREDEFINED MODED ------------
+
+int PREDEFINED_STEP_NUMBER = 5; 
+
+int PREDEFINED_X_STEPS[5] = {10, 20, 30, 40, 50};
+
+int PREDEFINED_Y_STEPS[5] = {10, 20, 30, 40, 50};
+
+//--------- PREDEFINED MODED ------------
+
+
+//--------- STEP MOTORS -----------------
+
 
 // -------- END POINT -------------------
 
@@ -2542,7 +2555,9 @@ void loop() {
 
   LCDInitialMenu LCD_StartMenu;
   LCDRunMode LCD_RunMode;
+  LCDRunMode LCD_PredefinedRunMode;
   LCDRefreshRunMode LCD_RefreshRunMode;
+  LCDRefreshRunMode LCD_RefreshPredefinedRunMode;
   LCDNewModeSteps LCD_NewModeSteps;
   LCDNewModeTime LCD_NewModeTime;
 
@@ -2611,11 +2626,57 @@ void loop() {
 
         break;
 
-  case 1: // ACA AGREGAR EL MODO PREDEFINIDO
-  
-  break;
+      case 1: // ACA AGREGAR EL MODO PREDEFINIDO
+        LCD_PredefinedRunMode.setAutoScreenOut(true);
+        LCD_PredefinedRunMode.initializeScreen(Encoders);
+        Encoders.savelimit_POS_A(100);
+        Encoders.savelimit_POS_B(100);
+        while (LCD_PredefinedRunMode.getScreenStatus()) {
 
-case 2:  // Menú 3 de configuración (Desplazado a case 2)
+          switch (LCD_PredefinedRunMode.OptionSelection) {
+            case 0:
+              LCD_RefreshPredefinedRunMode.setAutoScreenOut(false);
+              LCD_RefreshPredefinedRunMode.initializeScreen(Encoders);
+              while (LCD_RefreshPredefinedRunMode.getScreenStatus()) {
+                is_process_in_execution = true;
+                LCD_RefreshPredefinedRunMode.inter();
+                LCD_RefreshPredefinedRunMode.startClock();  //Empieza a medir el tiempo inicial del proceso
+
+                // SD_Files.selectLastFile();  //Esta opcion no es necesaria dado que no estamos ahora leyendo el paso del SD
+
+                for (int i = 0; i < LCD_PredefinedRunMode.getlayerNumber(); i++) {
+                  for (int j = 0; j < PREDEFINED_STEP_NUMBER-1; j++) {
+                    volatile int STEPS_X = PREDEFINED_X_STEPS[j] * GENERAL_STEP_X;
+                    volatile int STEPS_Y = PREDEFINED_Y_STEPS[j] * GENERAL_STEP_Y;
+
+                    
+                    SD_Files.readPreviousSteps();
+                    Motors.moveFromTo(SD_Files, SD_Files.getAUX_STEPS_X(), SD_Files.getAUX_STEPS_Y(), STEPS_X, STEPS_Y);
+                    Serial.println("PASOS X: " + String(STEPS_X));
+                    Serial.println("PASOS Y: " + String(STEPS_Y));
+
+                    LCD_RefreshPredefinedRunMode.Refresh(i, j);  //Empezará a contar el tiempo
+                  }
+                }
+                LCD_RefreshPredefinedRunMode.verifyScreenExit(Encoders);
+                LCD_RefreshPredefinedRunMode.returnToPreviousScreen(Encoders);
+              }
+              LCD_PredefinedRunMode.OptionSelection = -1;
+
+            break;
+            default:
+              LCD_PredefinedRunMode.Refresh(Encoders);                    //Imprime los valores actualizados en la pantalla
+              LCD_PredefinedRunMode.saveLayerNumber(Encoders);            //Guarda la opción seleccionada
+              LCD_PredefinedRunMode.obtainEncoderButtomStatus(Encoders);  //Verifica si el usuario presiono el encoder
+              LCD_PredefinedRunMode.verifyScreenExit(Encoders);  //Configura la opción de salida del while
+          }
+        }
+        LCD_StartMenu.OptionSelection = -1;
+        LCD_StartMenu.currentOption = 0;
+
+      break;
+ 
+      case 2:  // Menú 3 de configuración (Desplazado a case 2)
         LCD_LRSettings.setAutoScreenOut(true);
         LCD_LRSettings.initializeScreen(Encoders);
         while (LCD_LRSettings.getScreenStatus()) {
