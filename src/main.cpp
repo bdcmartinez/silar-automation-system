@@ -34,7 +34,7 @@ RTC_DS3231 rtc;
 const int sd_chip_select = 5;  // Pin CS para la tarjeta SD
 
 //Counter of steps in a routine
-//Steps of the routine
+//Steps of the routi
 volatile int X[20];
 volatile int Y[20];
 int MINUTOS[40];
