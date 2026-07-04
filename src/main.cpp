@@ -50,7 +50,7 @@ int BUTTON_B = 36;
 
 //--------- STEP MOTORS -----------------
 
-int DIRX = 12;
+int DIRX = 11;
 int PULX = 27;
 
 int DIRY = 25;
