@@ -96,12 +96,12 @@ String jwtToken = "";
 
 // -------- CONECTIVITY -----------------
 
-String device_id = "esp32_0000001";
+String device_id = "esp32_0000002";
 String session_id = "1";
 
 String network;
 String password;
-String folderNetwork = "/credentials";
+String folderNetwork = "/CREDENTIALS";
 
 
 const char* nombreArchivo = "/pos.txt";
