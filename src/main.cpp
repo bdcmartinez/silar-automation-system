@@ -50,7 +50,7 @@ int BUTTON_B = 36;
 
 //--------- STEP MOTORS -----------------
 
-int DIRX = 12;
+int DIRX = 11;
 int PULX = 27;
 
 int DIRY = 25;
@@ -96,12 +96,12 @@ String jwtToken = "";
 
 // -------- CONECTIVITY -----------------
 
-String device_id = "esp32_0000001";
+String device_id = "esp32_0000002";
 String session_id = "1";
 
 String network;
 String password;
-String folderNetwork = "/credentials";
+String folderNetwork = "/CREDENTIALS";
 
 
 const char* nombreArchivo = "/pos.txt";
